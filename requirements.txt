@@ -1,0 +1,2 @@
+# The TF-IDF retriever uses only the Python standard library.
+# Install the official upstream starter requirements separately for PDF extraction.
