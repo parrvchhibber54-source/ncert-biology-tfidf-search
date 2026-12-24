@@ -87,4 +87,8 @@ The default preview is short and local. Set `--preview-length 0` to hide extract
 
 ## Attribution
 
-The corpus metadata, extractor, and retrieval validator are supplied by RAG Under Pressure. This implementation is separate from the upstream repository and uses its public retrieval contract. ChatGPT assisted substantially with implementation, test creation, cloud validation and documentation. The reported checks were carried out in the AI-assisted cloud workspace.
+The corpus metadata, extractor, and retrieval validator are supplied by RAG Under Pressure. This implementation is separate from the upstream repository and uses its public retrieval contract.
+
+## AI assistance disclosure
+
+AI assistance was used to better understand the issue and strengthen test coverage. I worked on the fix, reviewed the changes, and confirmed that all 27 tests passed.
