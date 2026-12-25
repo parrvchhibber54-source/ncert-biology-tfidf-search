@@ -78,6 +78,60 @@ python librarian.py --passages ../RAGUnderPressure/generated/task04-passages.jso
 
 The default preview is short and local. Set `--preview-length 0` to hide extracted textbook text. Rankings use exactly the official JSONL schema: one object with `question_id` and ordered `passage_ids` per question. Score and provenance are printed separately.
 
+## Task 05 — NCERT retrieval evaluation
+
+[Issue #159](https://github.com/opencodeiiita/RAGUnderPressure/issues/159) evaluates the unchanged Task 04 ranker on the 60-question `text-v1` benchmark. The official extractor, validator, evaluator and benchmark were obtained from upstream commit `afdc8ad192dbbc675178f7d4c166828365dcb466`. Keep the two repositories in sibling directories. Use the isolated environment and corpus setup described above; the benchmark run used Python 3.12.16 and PyMuPDF 1.26.6, rather than the exact recommended versions.
+
+From `RAGUnderPressure`:
+
+```bash
+git checkout afdc8ad192dbbc675178f7d4c166828365dcb466
+python scripts/evaluate_retrieval.py --questions examples/evaluation/questions.jsonl \
+  --qrels examples/evaluation/qrels.jsonl --passages examples/evaluation/passages.jsonl \
+  --results examples/evaluation/results.jsonl --benchmark-version synthetic-v1
+python scripts/extract_pages.py --output generated/task05-passages.jsonl
+```
+
+The synthetic example should yield 0.3750 at K=1 and 0.5000 at K=3, 5 and 10. From `ncert-biology-tfidf-search`, run ranking **before** using any NCERT gold labels:
+
+```bash
+python librarian.py --passages ../RAGUnderPressure/generated/task05-passages.jsonl \
+  --questions ../RAGUnderPressure/benchmarks/text/v1/questions.jsonl \
+  --top-k 10 --preview-length 0 --output ../RAGUnderPressure/generated/task05-results.jsonl
+python -m unittest discover -s tests -v
+```
+
+Return to `RAGUnderPressure` for official validation and scoring:
+
+```bash
+python scripts/validate_retrieval.py --passages generated/task05-passages.jsonl \
+  --results generated/task05-results.jsonl
+python scripts/evaluate_retrieval.py --questions benchmarks/text/v1/questions.jsonl \
+  --qrels benchmarks/text/v1/qrels.jsonl --passages generated/task05-passages.jsonl \
+  --results generated/task05-results.jsonl --benchmark-version text-v1 \
+  --json-output generated/task05-report.json
+```
+
+An optional independent post-ranking audit (`tools/audit_recall.py`) cross-checks the official JSON report using exact fractions. It never changes rankings or loads labels into the retriever. From `ncert-biology-tfidf-search`:
+
+```bash
+python tools/audit_recall.py --questions ../RAGUnderPressure/benchmarks/text/v1/questions.jsonl \
+  --qrels ../RAGUnderPressure/benchmarks/text/v1/qrels.jsonl \
+  --passages ../RAGUnderPressure/generated/task05-passages.jsonl \
+  --results ../RAGUnderPressure/generated/task05-results.jsonl \
+  --report ../RAGUnderPressure/generated/task05-report.json
+```
+
+Observed results: 32 verified PDFs, 480 passages, 60 valid rankings, 50 answerable questions, 10 excluded, zero missing. The 38 unit/CLI/audit tests passed; rerunning retrieval with a different Python hash seed produced identical bytes.
+
+| Recall@1 | Recall@3 | Recall@5 | Recall@10 |
+| ---: | ---: | ---: | ---: |
+| 0.7017 | 0.8550 | 0.9133 | 0.9500 |
+
+These are macro source-page recall scores, not answer accuracy. An answerable bullfrog query had no exact overlapping retained tokens on its labeled page and was missed at all four cutoffs. The benchmark was not tuned using its labels. Keep corpus PDFs, extracted passages, ranked output and evaluator JSON in the upstream ignored generated directory, not GitHub.
+
+**Task 05 AI disclosure:** AI assistance was used to better understand the issue and strengthen test coverage. I worked on the implementation, reviewed the changes, and confirmed that all tests passed.
+
 ## Limitations
 
 - TF-IDF matches words rather than meaning; rephrasing can change ranking even if a question's intent is similar.
